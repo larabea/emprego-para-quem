@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import Painel from '../components/Painel.astro';
+import { manifesto, destaques, rotuloCompetencia, dataBR, pct, pp, int } from '../lib/publicados';
+const m = manifesto();
+const d = destaques();
+const base = import.meta.env.BASE_URL;
+const caged = m.modulos.caged;
+---
+<Base titulo="Emprego para Quem?" atual="painel">
+  <div class="faixa">
+    <div class="abertura">
+      <div>
+        <h1>Emprego para Quem?</h1>
+        <p class="lead">Monitor das desigualdades no acesso ao emprego formal no Piauí.</p>
+        <p>Quem está sendo contratado com carteira assinada, em quais ocupações e com que salário de entrada.
+          Os números vêm das admissões registradas no Novo Caged, que acompanha movimentações formais (admissões e desligamentos) —
+          não o total de pessoas ocupadas. As comparações são descritivas.</p>
+      </div>
+      <dl class="competencia">
+        <dt>Competência mais recente</dt>
+        <dd id="competencia">{rotuloCompetencia(m.competencia_mais_recente)}</dd>
+        <dt>Última coleta bem-sucedida</dt>
+        <dd>{dataBR(m.ultima_coleta_bem_sucedida)}</dd>
+        <dt>Situação do Novo Caged</dt>
+        <dd><span class={`status-tag status-${caged?.status ?? 'indisponivel'}`}>{caged?.status === 'ok' ? 'publicado' : caged?.status === 'falhou_preservado' ? 'última versão válida mantida' : 'indisponível'}</span></dd>
+      </dl>
+    </div>
+
+    <section class="mudou" aria-labelledby="t-mudou">
+      <h2 id="t-mudou">O que mudou</h2>
+      {d.itens.length === 0 ? (
+        <p class="nota">Sem destaques calculados: os agregados do Novo Caged ainda não foram publicados. Veja <a href={`${base}dados/`}>Dados e fontes</a>.</p>
+      ) : (
+        <ol>
+          {d.itens.map((it) => (
+            <li>
+              <h3>{it.indicador}</h3>
+              <p class="valor">{pct(it.valor)} <span class="nota">({pp(it.variacao_pp)})</span></p>
+              <p class="meta"><strong>Território:</strong> {it.territorio} · <strong>Período:</strong> {it.periodo}</p>
+              <p class="meta"><strong>Comparação:</strong> {it.comparacao}, quando era {pct(it.valor_comparacao)}.</p>
+              <p class="meta">Admissões do grupo / total: {int(it.n)} de {int(it.denominador)} (antes: {int(it.n_comparacao)} de {int(it.denominador_comparacao)}). Unidade: {it.unidade}.</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p class="nota">Destaques calculados automaticamente a partir da publicação mais recente, apenas com células divulgáveis. Variação em pontos percentuais (p.p.).</p>
+    </section>
+
+    <Painel />
+  </div>
+</Base>

@@ -1,0 +1,5 @@
+duckdb==2.0.1
+py7zr==1.1.4
+PyYAML==6.0.4
+requests==2.34.2
+pytest==9.2.0

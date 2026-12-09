@@ -1,0 +1,191 @@
+# Coleta as fontes oficiais, valida, gera os agregados e publica no GitHub Pages.
+#
+# Onde ficam os dados publicados: no ramo "dados", que guarda SÓ a última versão
+# válida de public/data (um único commit, sobrescrito a cada lote). Assim o
+# histórico do ramo main não cresce com os JSON mensais, e o site continua
+# sendo publicado com a última versão válida quando uma fonte está fora do ar.
+name: Atualizar dados e publicar
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Todos os dias às 08:37 em Fortaleza (11:37 UTC). Sem competência nova,
+    # o lote só registra a verificação e termina.
+    - cron: "37 11 * * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Reprocessar mesmo sem competência nova"
+        type: boolean
+        default: false
+      etapas:
+        description: "Etapas (referencias,ipca,caged,agregar)"
+        type: string
+        default: "referencias,ipca,caged,agregar"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar-e-publicar
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      resultado: ${{ steps.lote.outputs.resultado }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependências (versões travadas)
+        run: |
+          npm ci
+          python -m pip install --require-hashes -r requirements.lock
+
+      - name: Restaurar a última versão pública válida (ramo dados)
+        run: |
+          if git ls-remote --exit-code --heads origin dados >/dev/null 2>&1; then
+            git fetch --depth=1 origin dados
+            rm -rf public/data && mkdir -p public/data
+            git --work-tree=public/data checkout origin/dados -- .
+            git reset -q
+            echo "Dados restaurados do ramo 'dados'."
+          else
+            echo "Ramo 'dados' ainda não existe: usando o esqueleto versionado em public/data."
+          fi
+          cp -r public/data /tmp/dados-anteriores
+
+      - name: Cache dos arquivos oficiais baixados
+        uses: actions/cache@v6
+        with:
+          path: data/cache
+          key: fontes-${{ github.run_id }}
+          restore-keys: fontes-
+
+      - name: Rodar o lote (coleta, validação, agregação)
+        id: lote
+        run: |
+          ARGS="--etapas ${{ inputs.etapas || 'referencias,ipca,caged,agregar' }}"
+          if [ "${{ inputs.forcar }}" = "true" ]; then ARGS="$ARGS --forcar"; fi
+          set +e
+          python -m pipeline.run $ARGS
+          code=$?
+          set -e
+          case $code in
+            0) echo "resultado=ok" >> "$GITHUB_OUTPUT" ;;
+            3) echo "resultado=parcial" >> "$GITHUB_OUTPUT"
+               echo "::warning::Lote publicado parcialmente: módulos que falharam mantêm a versão anterior (ver manifest.json)." ;;
+            *) echo "resultado=falhou" >> "$GITHUB_OUTPUT"
+               echo "::error::Lote falhou; a última versão pública válida foi preservada." ;;
+          esac
+
+      - name: Conferir que o site compila com os novos dados
+        if: steps.lote.outputs.resultado != 'falhou'
+        id: build
+        run: |
+          set +e
+          npm run build
+          code=$?
+          set -e
+          if [ $code -ne 0 ]; then
+            echo "::error::Build falhou com os dados novos; restaurando a versão anterior."
+            rm -rf public/data && cp -r /tmp/dados-anteriores public/data
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gravar a nova versão no ramo dados
+        if: steps.lote.outputs.resultado != 'falhou' && steps.build.outputs.ok == 'true'
+        run: |
+          cd public/data
+          git init -q -b dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Dados publicados em $(date -u +%Y-%m-%dT%H:%MZ) (${{ steps.lote.outputs.resultado }})"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados
+          rm -rf .git
+
+      - name: Guardar os dados para o job de publicação
+        uses: actions/upload-artifact@v7
+        with:
+          name: dados-publicados
+          path: public/data
+          retention-days: 7
+
+  publicar:
+    needs: atualizar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Recuperar os dados validados
+        uses: actions/download-artifact@v8
+        with:
+          name: dados-publicados
+          path: public/data
+
+      - name: Configurar o GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Validar arquivos publicados e compilar no subcaminho do repositório
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          npm ci
+          python -m pip install --require-hashes -r requirements.lock
+          python -c "from pathlib import Path; from pipeline.validar import validar_arquivos; r=[x for x in validar_arquivos(Path('public/data'), 10) if not x['ok']]; print(r); raise SystemExit(1 if r else 0)"
+          npm run build
+          echo "Publicando em ${SITE_URL}${BASE_PATH}"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Publicar
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+  resultado:
+    needs: [atualizar, publicar]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sinalizar falha do lote (o site segue com a última versão válida)
+        if: needs.atualizar.outputs.resultado == 'falhou'
+        run: |
+          echo "::error::A atualização falhou. Veja o log do job 'atualizar' e o manifest.json publicado."
+          exit 1
+      - run: 'echo "Resultado do lote - ${{ needs.atualizar.outputs.resultado }}"'

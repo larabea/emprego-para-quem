@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import { Content as Fontes } from '../../docs/fontes.md';
+import { Content as Dicionario } from '../../docs/dicionario-de-dados.md';
+import { manifesto, rotuloCompetencia, dataBR } from '../lib/publicados';
+const m = manifesto();
+const base = import.meta.env.BASE_URL;
+const nomes: Record<string, string> = {
+  caged: 'Novo Caged — microdados (MTE/PDET)', ipca: 'IPCA — SIDRA/IBGE', ibge_localidades: 'IBGE — Localidades',
+  ibge_malhas: 'IBGE — Malhas', cnae: 'IBGE — CNAE (seções)', cbo: 'CBO 2002 — subgrupos principais (MTE)',
+  territorios: 'Territórios de Desenvolvimento (PI)', agregados: 'Agregados publicados (pipeline)',
+};
+const rotStatus: Record<string, string> = {
+  ok: 'publicado', indisponivel: 'indisponível', desabilitado: 'desabilitado', falhou: 'falhou', falhou_preservado: 'falhou — versão anterior mantida',
+};
+const linkOficial: Record<string, string> = {
+  caged: 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/microdados-rais-e-caged',
+  ipca: 'https://sidra.ibge.gov.br/tabela/1737', ibge_localidades: 'https://servicodados.ibge.gov.br/api/docs/localidades',
+  ibge_malhas: 'https://servicodados.ibge.gov.br/api/docs/malhas?versao=3', cnae: 'https://servicodados.ibge.gov.br/api/docs/cnae',
+  cbo: 'https://cbo.mte.gov.br/',
+};
+const ordem = ['caged', 'ipca', 'ibge_localidades', 'ibge_malhas', 'cnae', 'cbo', 'territorios', 'agregados'];
+const ag = m.modulos.agregados;
+---
+<Base titulo="Dados e fontes" atual="dados" descricao="Fontes oficiais, situação da coleta, downloads e dicionário de dados.">
+  <div class="faixa">
+    <h1>Dados e fontes</h1>
+    {m.sintetico && <p class="aviso">Este build usa <strong>dados sintéticos de teste</strong>.</p>}
+    <dl class="competencia" style="margin:1rem 0">
+      <dt>Data de referência (competência mais recente)</dt><dd>{rotuloCompetencia(m.competencia_mais_recente)}</dd>
+      <dt>Última coleta bem-sucedida</dt><dd>{dataBR(m.ultima_coleta_bem_sucedida)}</dd>
+      <dt>Manifesto gerado em</dt><dd>{dataBR(m.gerado_em)}</dd>
+    </dl>
+
+    <h2>Situação de cada fonte</h2>
+    <div class="tabela-rolagem" style="max-height:none">
+      <table>
+        <caption>Situação dos módulos no manifesto da publicação</caption>
+        <thead><tr><th scope="col">Fonte</th><th scope="col">Situação</th><th scope="col">Coleta / geração</th><th scope="col" class="num">Linhas</th><th scope="col">Detalhe</th></tr></thead>
+        <tbody>
+          {ordem.map((k) => { const x = m.modulos[k] ?? { status: 'indisponivel' }; return (
+            <tr>
+              <th scope="row">{linkOficial[k] ? <a href={linkOficial[k]} rel="noopener">{nomes[k]}</a> : nomes[k]}</th>
+              <td><span class={`status-tag status-${x.status}`}>{rotStatus[x.status] ?? x.status}</span></td>
+              <td>{dataBR((x.data_coleta ?? x.data_geracao) as string | undefined)}</td>
+              <td class="num">{x.linhas ?? '—'}</td>
+              <td>{x.mensagem ?? (x.validacao ? `Validação: ${x.validacao.regras.filter((r) => r.ok).length}/${x.validacao.regras.length} regras aprovadas` : '')}
+                {x.como_habilitar && <><br /><small>Como habilitar: {x.como_habilitar}</small></>}</td>
+            </tr>); })}
+        </tbody>
+      </table>
+    </div>
+
+    {ag?.validacao && (
+      <details class="bloco" style="margin-top:1rem">
+        <summary>Regras de validação do último lote publicado</summary>
+        <ul>{ag.validacao.regras.map((r) => <li>{r.ok ? '✔' : '✘'} {r.regra}{r.detalhe && r.detalhe !== '0' ? ` (${r.detalhe})` : ''}</li>)}</ul>
+      </details>
+    )}
+
+    <h2>Downloads</h2>
+    <ul>
+      <li><a href={`${base}data/manifest.json`}>manifest.json</a> — manifesto da publicação</li>
+      <li><a href={`${base}data/meta/dimensoes.json`}>meta/dimensoes.json</a> — grupos, setores e parâmetros de sigilo</li>
+      {m.modulos.ibge_localidades?.status === 'ok' && <li><a href={`${base}data/meta/municipios.csv`}>meta/municipios.csv</a> e <a href={`${base}data/meta/conversao_codigos.csv`}>meta/conversao_codigos.csv</a></li>}
+      {m.modulos.ibge_malhas?.status === 'ok' && <li><a href={`${base}data/geo/pi-municipios.geojson`}>geo/pi-municipios.geojson</a> — malha simplificada</li>}
+      {ag?.status === 'ok' && <li><a href={`${base}data/destaques.json`}>destaques.json</a> e <a href={`${base}data/meta/periodos.json`}>meta/periodos.json</a></li>}
+      <li>O CSV do recorte selecionado é baixado no próprio painel.</li>
+    </ul>
+
+    <div class="prosa"><Fontes /></div>
+    <div class="prosa"><Dicionario /></div>
+
+    <h2>Licenças e atribuições</h2>
+    <div class="prosa">
+      <p>Código do projeto sob licença MIT. Dados derivados de fontes públicas oficiais: Ministério do Trabalho e Emprego
+        (Novo Caged/PDET e CBO 2002) e Instituto Brasileiro de Geografia e Estatística (Localidades, Malhas, SIDRA e CNAE).
+        Ao reutilizar, cite as fontes originais e este projeto. Bibliotecas: Astro (MIT), MapLibre GL JS (BSD-3-Clause),
+        Apache ECharts (Apache-2.0), DuckDB (MIT), fontes Source Sans 3 e Source Serif 4 (SIL OFL 1.1).
+        Projeto independente de Lara Beatriz de Carvalho Silva, sem vínculo com órgãos públicos ou organismos internacionais.</p>
+    </div>
+  </div>
+</Base>

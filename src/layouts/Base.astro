@@ -1,0 +1,68 @@
+---
+import '@fontsource/source-sans-3/400.css';
+import '@fontsource/source-sans-3/600.css';
+import '@fontsource/source-sans-3/700.css';
+import '@fontsource/source-serif-4/600.css';
+import '../styles/global.css';
+import { manifesto } from '../lib/publicados';
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  atual?: 'painel' | 'metodologia' | 'dados' | 'ficha';
+  semMenu?: boolean;
+}
+const { titulo, descricao = 'Monitor das desigualdades no acesso ao emprego formal no Piauí.', atual, semMenu = false } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const m = manifesto();
+const tituloCompleto = titulo === 'Emprego para Quem?' ? titulo : `${titulo} · Emprego para Quem?`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <meta name="theme-color" content="#1F4E5A" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <script is:inline define:vars={{ base }}>window.__BASE__ = base;</script>
+  </head>
+  <body class={semMenu ? 'modo-ficha' : ''}>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    {m.sintetico && (
+      <div class="faixa-sintetico" role="alert">
+        DADOS SINTÉTICOS DE TESTE — este build usa dados fictícios gerados para testes automatizados. Não use para análise.
+      </div>
+    )}
+    {!semMenu && (
+      <header class="topo">
+        <div class="topo-interno">
+          <a class="logo" href={base} aria-label="Emprego para Quem? — página inicial">
+            <span class="logo-a">Emprego para</span> <span class="logo-b">Quem?</span>
+          </a>
+          <nav aria-label="Principal">
+            <ul>
+              <li><a href={base} aria-current={atual === 'painel' ? 'page' : undefined}>Painel</a></li>
+              <li><a href={`${base}metodologia/`} aria-current={atual === 'metodologia' ? 'page' : undefined}>Metodologia</a></li>
+              <li><a href={`${base}dados/`} aria-current={atual === 'dados' ? 'page' : undefined}>Dados e fontes</a></li>
+            </ul>
+          </nav>
+        </div>
+      </header>
+    )}
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+    {!semMenu && (
+      <footer class="rodape">
+        <div class="rodape-interno">
+          <p><strong>Emprego para Quem?</strong> é um projeto independente de Lara Beatriz de Carvalho Silva.
+          Não é publicação oficial e não representa órgão público.</p>
+          <p>Fontes: Novo Caged (MTE/PDET), IBGE (Localidades, Malhas, SIDRA/IPCA, CNAE) e CBO 2002 (MTE).
+          Código sob licença MIT; dados derivados citam as fontes originais. <a href={`${base}dados/`}>Dados e fontes</a>.</p>
+        </div>
+      </footer>
+    )}
+  </body>
+</html>

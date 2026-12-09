@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import Painel from '../components/Painel.astro';
+import { manifesto, rotuloCompetencia, dataBR } from '../lib/publicados';
+const m = manifesto();
+const base = import.meta.env.BASE_URL;
+---
+<Base titulo="Ficha para impressão" atual="ficha" semMenu>
+  <div class="faixa">
+    <header class="ficha-cabecalho">
+      <p class="logo"><span class="logo-a">Emprego para</span> <span class="logo-b">Quem?</span></p>
+      <h1 style="font-size:1.25rem">Ficha do recorte selecionado</h1>
+      <p class="nota" id="ficha-contexto"></p>
+      <p class="nota">Competência mais recente: {rotuloCompetencia(m.competencia_mais_recente)} · Última coleta bem-sucedida: {dataBR(m.ultima_coleta_bem_sucedida)} ·
+        Projeto independente de Lara Beatriz de Carvalho Silva. Fonte: Novo Caged (MTE/PDET); IPCA (IBGE/SIDRA); malha municipal (IBGE).</p>
+      <div class="botoes nao-imprimir">
+        <button type="button" class="botao primario" id="b-imprimir">Imprimir / salvar em PDF</button>
+        <a class="botao" id="b-voltar" href={base}>Voltar ao painel</a>
+      </div>
+    </header>
+    <Painel ficha />
+    <section class="nota-metodo">
+      <p><strong>Limitações.</strong> O Novo Caged registra movimentações do emprego formal celetista; não mede desemprego, informalidade nem o estoque total
+        de pessoas ocupadas. “Participação nas admissões” é a fração das admissões do recorte. Diferenças salariais são descritivas, não estimativas
+        causais de discriminação. Células pequenas são suprimidas (ver Metodologia).</p>
+    </section>
+  </div>
+  <script>
+    document.getElementById('b-imprimir')?.addEventListener('click', () => window.print());
+    const voltar = document.getElementById('b-voltar') as HTMLAnchorElement | null;
+    if (voltar) voltar.href = voltar.href.split('?')[0] + location.search;
+    const obs = new MutationObserver(() => {
+      const c = document.getElementById('contexto')?.textContent;
+      if (c) (document.getElementById('ficha-contexto') as HTMLElement).textContent = c;
+    });
+    const alvo = document.getElementById('contexto');
+    if (alvo) obs.observe(alvo, { childList: true, characterData: true, subtree: true });
+  </script>
+</Base>

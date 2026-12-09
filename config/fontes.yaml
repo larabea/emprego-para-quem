@@ -1,0 +1,69 @@
+# Configuração versionada das fontes oficiais.
+# Cada campo aqui é lido pelo pipeline (pipeline/config.py). A descrição
+# humana correspondente está em docs/fontes.md. Ao alterar um endpoint,
+# atualize os dois arquivos no mesmo commit.
+
+uf:
+  sigla: PI
+  codigo_ibge: 22
+  municipios_esperados: 224
+
+rede:
+  # Tentativas limitadas com espera progressiva (exponencial com teto).
+  tentativas: 4
+  espera_inicial_s: 5
+  espera_maxima_s: 60
+  timeout_s: 120
+  user_agent: "emprego-para-quem/1.0 (+https://github.com/; projeto independente)"
+
+ibge_localidades:
+  metodo: "API REST JSON (sem autenticação)"
+  documentacao: "https://servicodados.ibge.gov.br/api/docs/localidades"
+  url: "https://servicodados.ibge.gov.br/api/v1/localidades/estados/22/municipios"
+  campos: ["id", "nome"]
+  paginacao: "não há; a resposta traz todos os municípios da UF"
+  autenticacao: "não exige"
+
+ibge_malhas:
+  metodo: "API REST GeoJSON (sem autenticação)"
+  documentacao: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3"
+  url: "https://servicodados.ibge.gov.br/api/v3/malhas/estados/22"
+  parametros:
+    formato: "application/vnd.geo+json"
+    intrarregiao: "municipio"
+    qualidade: "intermediaria"
+  campo_codigo: "codarea"
+  paginacao: "não há"
+  autenticacao: "não exige"
+  # Simplificação aplicada com mapshaper (topologia preservada).
+  simplificacao:
+    percentual_mantido: "12%"
+    precisao: 0.0001
+
+sidra_ipca:
+  metodo: "API SIDRA /values (JSON, sem autenticação)"
+  documentacao: "https://apisidra.ibge.gov.br/home/ajuda"
+  tabela: 1737
+  variavel: 2266          # IPCA - Número-índice (base: dezembro de 1993 = 100)
+  nivel: "n1/all"         # Brasil
+  url: "https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/2266/p/all"
+  unidade: "número-índice (dez/1993 = 100)"
+  paginacao: "não há; resposta única. Primeira linha é o cabeçalho."
+  autenticacao: "não exige"
+
+caged:
+  metodo: "Download de arquivos oficiais .7z via FTP anônimo do PDET/MTE"
+  pagina_oficial: "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/microdados-rais-e-caged"
+  ftp_host: "ftp.mtps.gov.br"
+  ftp_dir: "/pdet/microdados/NOVO CAGED"
+  # Estrutura publicada: <ano>/<AAAAMM>/CAGEDMOV<AAAAMM>.7z, CAGEDFOR<AAAAMM>.7z, CAGEDEXC<AAAAMM>.7z
+  prefixos: ["CAGEDMOV", "CAGEDFOR", "CAGEDEXC"]
+  separador: ";"
+  codificacao: "utf-8"
+  autenticacao: "FTP anônimo"
+  competencia_minima: 202001
+  # Meses processados a partir da competência mais recente (24 = duas janelas de 12 meses).
+  meses_processados: 24
+  # Pasta de declaração (AAAAMM) mais antiga a varrer para arquivos FOR/EXC
+  # que revisam as competências processadas.
+  meses_revisao: 12

@@ -1,0 +1,32 @@
+{
+  "name": "emprego-para-quem",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Emprego para Quem? Monitor das desigualdades no acesso ao emprego formal no Piauí.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/e2e-prepare.mjs && playwright test",
+    "atualizar": "python -m pipeline.run",
+    "test": "python -m pytest -q"
+  },
+  "dependencies": {
+    "@fontsource/source-sans-3": "5.3.2",
+    "@fontsource/source-serif-4": "5.3.2",
+    "astro": "7.4.14",
+    "echarts": "6.1.0",
+    "maplibre-gl": "6.21.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "mapshaper": "0.8.21",
+    "typescript": "5.9.3"
+  }
+}

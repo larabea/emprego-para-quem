@@ -1,0 +1,146 @@
+---
+interface Props { ficha?: boolean }
+const { ficha = false } = Astro.props;
+---
+<section class="painel" id="painel" data-ficha={ficha ? '1' : '0'} aria-labelledby="titulo-painel">
+  {!ficha && <h2 id="titulo-painel">Painel</h2>}
+  {ficha && <h2 id="titulo-painel" class="vh">Painel</h2>}
+
+  <div id="estado-indisp" class="aviso" hidden>
+    <h3>Dados do Novo Caged indisponíveis nesta publicação</h3>
+    <p id="indisp-msg"></p>
+    <p class="nota">Veja a situação de cada fonte em <a data-link="dados/">Dados e fontes</a>.</p>
+  </div>
+
+  {!ficha && <button type="button" class="botao abrir-filtros" id="b-abrir-filtros" aria-expanded="false" aria-controls="filtros">Abrir filtros</button>}
+  <form class="filtros" id="filtros" data-fechado="true" onsubmit="return false" aria-label="Filtros do painel" hidden={ficha}>
+    <div>
+      <label for="f-per">Período</label>
+      <select id="f-per"></select>
+    </div>
+    <div>
+      <label for="f-geo">Município (buscar pelo nome)</label>
+      <input id="f-geo" list="lista-mun" autocomplete="off" placeholder="Piauí (todo o estado)" />
+      <p class="dica">Ou clique no mapa.</p>
+    </div>
+    <div>
+      <label for="f-td">Território de Desenvolvimento</label>
+      <select id="f-td" disabled><option>Indisponível</option></select>
+      <p class="dica" id="dica-td"></p>
+    </div>
+    <div>
+      <label for="f-dim">Comparar por</label>
+      <select id="f-dim"></select>
+    </div>
+    <div>
+      <label for="f-grp">Grupo em destaque</label>
+      <select id="f-grp"></select>
+    </div>
+    <div>
+      <label for="f-setor">Setor (grande grupamento)</label>
+      <select id="f-setor"></select>
+      <p class="dica" id="dica-setor"></p>
+    </div>
+    <div>
+      <label for="f-ocup">Ocupação (CBO)</label>
+      <select id="f-ocup"></select>
+      <p class="dica" id="dica-ocup"></p>
+    </div>
+    <div id="caixa-jor">
+      <label for="f-jor">Jornada</label>
+      <select id="f-jor">
+        <option value="todas">Todas as jornadas</option>
+        <option value="integral">Comparável: 40 a 44 h semanais</option>
+      </select>
+    </div>
+    <div>
+      <label for="f-cmp">Comparar com município (até 3)</label>
+      <input id="f-cmp" list="lista-mun" autocomplete="off" placeholder="Digite e escolha" />
+      <ul class="chips" id="chips-cmp" aria-label="Municípios em comparação"></ul>
+    </div>
+    <div class="botoes">
+      <button type="button" class="botao" id="b-limpar">Limpar filtros</button>
+      <button type="button" class="botao" id="b-link">Copiar link</button>
+      <a class="botao primario" id="b-ficha" href="#">Ficha para impressão</a>
+      <span class="vh" aria-live="polite" id="aviso-copia"></span>
+    </div>
+    <datalist id="lista-mun"></datalist>
+  </form>
+
+  <div class="abas" role="tablist" aria-label="Temas do painel" hidden={ficha}>
+    <button role="tab" id="aba-quem" aria-controls="pn-quem" aria-selected="true" data-tema="quem">Quem foi contratado</button>
+    <button role="tab" id="aba-ocup" aria-controls="pn-ocup" aria-selected="false" tabindex="-1" data-tema="ocup">Ocupações</button>
+    <button role="tab" id="aba-sal" aria-controls="pn-sal" aria-selected="false" tabindex="-1" data-tema="sal">Salário de entrada</button>
+  </div>
+
+  <p class="nota" id="contexto" aria-live="polite"></p>
+
+  <div class="grade">
+    <div class="bloco">
+      <h3 id="mapa-titulo">Participação nas admissões</h3>
+      <p class="sub" id="mapa-sub"></p>
+      <label class="nota nao-imprimir" id="rot-mapa2"><input type="checkbox" id="chk-mapa2" /> Comparar lado a lado com os 12 meses anteriores (mesma escala)</label>
+      <div class="mapas" id="mapas">
+        <div><p class="mapa-titulo" id="mapa1-rot"></p><div class="mapa" id="mapa1"></div></div>
+        <div id="caixa-mapa2" hidden><p class="mapa-titulo" id="mapa2-rot"></p><div class="mapa" id="mapa2"></div></div>
+      </div>
+      <div class="legenda" id="legenda" aria-label="Legenda do mapa"></div>
+      <div class="ferramentas">
+        <button type="button" class="botao" data-png="mapa">Baixar mapa (PNG)</button>
+        <button type="button" class="botao" data-csv="mapa">Baixar dados do mapa (CSV)</button>
+      </div>
+    </div>
+    <div class="bloco resumo" aria-live="polite">
+      <h3 id="resumo-titulo">Resumo territorial</h3>
+      <p class="sub" id="resumo-sub"></p>
+      <div id="resumo"></div>
+    </div>
+  </div>
+
+  <div role="tabpanel" id="pn-quem" aria-labelledby="aba-quem" class="bloco" style="margin-top:1.5rem">
+    <h3 id="comp-titulo">Composição das admissões</h3>
+    <p class="sub" id="comp-sub"></p>
+    <div class="grafico" id="g-comp"></div>
+    <div class="ferramentas"><button type="button" class="botao" data-png="comp">Baixar gráfico (PNG)</button><button type="button" class="botao" data-csv="comp">Baixar dados (CSV)</button></div>
+    <h3 id="serie-titulo" style="margin-top:1.5rem">Participação mês a mês</h3>
+    <p class="sub" id="serie-sub"></p>
+    <div class="grafico" id="g-serie"></div>
+    <div class="ferramentas"><button type="button" class="botao" data-png="serie">Baixar gráfico (PNG)</button></div>
+  </div>
+
+  <div role="tabpanel" id="pn-ocup" aria-labelledby="aba-ocup" class="bloco" hidden style="margin-top:1.5rem">
+    <h3 id="ocup-titulo">Em quais ocupações a participação do grupo mudou</h3>
+    <p class="sub" id="ocup-sub"></p>
+    <label class="nota nao-imprimir" for="f-nivel">Nível da classificação</label>
+    <select id="f-nivel" class="nao-imprimir"><option value="gg">Grandes grupos da CBO</option><option value="sp">Subgrupos principais da CBO</option></select>
+    <div class="grafico alto" id="g-ocup"></div>
+    <div class="ferramentas"><button type="button" class="botao" data-png="ocup">Baixar gráfico (PNG)</button><button type="button" class="botao" data-csv="ocup">Baixar dados (CSV)</button></div>
+    <div class="tabela-rolagem" style="margin-top:1rem"><table id="t-ocup"></table></div>
+  </div>
+
+  <div role="tabpanel" id="pn-sal" aria-labelledby="aba-sal" class="bloco" hidden style="margin-top:1.5rem">
+    <h3 id="sal-titulo">Mediana real do salário de entrada, por grupo, dentro de cada ocupação</h3>
+    <p class="sub" id="sal-sub"></p>
+    <div class="grafico alto" id="g-sal"></div>
+    <div class="ferramentas"><button type="button" class="botao" data-png="sal">Baixar gráfico (PNG)</button><button type="button" class="botao" data-csv="sal">Baixar dados (CSV)</button></div>
+    <p class="nota-metodo">A primeira linha mostra a diferença <strong>bruta</strong>, com todas as ocupações juntas. As linhas seguintes comparam grupos{" "}
+      <strong>dentro da mesma ocupação</strong>. Nenhuma das duas é estimativa causal de discriminação: as diferenças descritivas também
+      refletem experiência, porte e tipo de empregador, jornada e outros fatores não observados.</p>
+    <div class="tabela-rolagem" style="margin-top:1rem"><table id="t-sal"></table></div>
+  </div>
+
+  <details class="bloco" id="det-tabela" style="margin-top:1.5rem" open={ficha}>
+    <summary>Tabela equivalente ao mapa (todos os municípios)</summary>
+    <div class="tabela-rolagem"><table id="t-mapa"></table></div>
+  </details>
+  <p class="nota-metodo" id="nota-rodape"></p>
+</section>
+<script>
+  import { iniciarPainel } from '../scripts/painel';
+  const raiz = document.getElementById('painel') as HTMLElement;
+  iniciarPainel(raiz, raiz.dataset.ficha === '1').catch((e) => {
+    console.error(e);
+    const caixa = document.getElementById('estado-indisp');
+    if (caixa) { caixa.hidden = false; (document.getElementById('indisp-msg') as HTMLElement).textContent = `Não foi possível carregar os dados publicados (${e}).`; }
+  });
+</script>

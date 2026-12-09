@@ -1,0 +1,24 @@
+# dependências e builds
+node_modules/
+dist/
+.astro/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# dados de trabalho do pipeline (os publicáveis ficam em public/data)
+data/cache/
+data/staging/
+data/ref/
+# testes
+.e2e/
+test-results/
+playwright-report/
+# sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+# segredos (nenhuma fonte exige, mas por precaução)
+.env
+.env.*
