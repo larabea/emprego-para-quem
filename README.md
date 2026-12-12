@@ -58,7 +58,6 @@ Projeto independente de **Lara Beatriz de Carvalho Silva**. Não é publicação
 | API de Malhas | IBGE | geometria municipal do mapa | em produção |
 | CNAE 2.0 (seções) | IBGE | classificação dos setores | em produção |
 | CBO 2002 | MTE | classificação das ocupações | em produção por código; nomes dos subgrupos pendentes (ver *Próximas etapas*) |
-| Territórios de Desenvolvimento | Governo do Estado do Piauí | recorte regional | **desativado** até a verificação na fonte oficial |
 
 O painel cobre as **24 competências mais recentes** publicadas. A data de referência, a última coleta, o número de linhas e o resultado das validações de cada fonte aparecem na página [Dados e fontes](https://larabea.github.io/emprego-para-quem/dados/). Endpoints e parâmetros estão em [docs/fontes.md](docs/fontes.md).
 
